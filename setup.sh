@@ -1,102 +1,102 @@
 #!/bin/bash
-# JARVIS macOS — Kurulum & Başlatma Scripti
-# Çalıştır: bash setup.sh
+# J.A.R.V.I.S macOS — Setup & Launch Script
+# Run: bash setup.sh
 
 set -e
 
 echo ""
 echo "╔══════════════════════════════════════╗"
-echo "║     J.A.R.V.I.S  macOS Kurulum      ║"
+echo "║     J.A.R.V.I.S  macOS Setup         ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
 
-# Xcode Command Line Tools kontrolü (PyAudio için zorunlu)
+# Xcode Command Line Tools check (required for PyAudio)
 if ! xcode-select -p &>/dev/null; then
-    echo "🔧 Xcode Command Line Tools kuruluyor (bu birkaç dakika sürebilir)..."
+    echo "🔧 Installing Xcode Command Line Tools (may take a few minutes)..."
     xcode-select --install
     echo ""
-    echo "⚠️  Açılan pencereden 'Install' butonuna tıklayın."
-    echo "   Kurulum bitince bu scripti tekrar çalıştırın: bash setup.sh"
+    echo "⚠️  Click the 'Install' button in the popup window."
+    echo "   Once it finishes, re-run this script: bash setup.sh"
     exit 0
 else
-    echo "✅ Xcode Command Line Tools kurulu"
+    echo "✅ Xcode Command Line Tools installed"
 fi
 
-# Python sürümü kontrol
+# Python version check
 PYTHON=$(which python3)
 VERSION=$($PYTHON --version 2>&1)
 echo "✅ Python: $VERSION"
 
-# PortAudio kurulumu (PyAudio için gerekli)
+# PortAudio installation (required for PyAudio)
 if ! command -v brew &>/dev/null; then
     echo ""
-    echo "⚠️  Homebrew bulunamadı. Homebrew, macOS için paket yöneticisidir."
-    echo "   Kurmak için terminale şunu yapıştırın:"
+    echo "⚠️  Homebrew not found. Homebrew is the package manager for macOS."
+    echo "   To install, paste this into your terminal:"
     echo ""
     echo '   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
     echo ""
-    echo "   Kurulum bitince bu scripti tekrar çalıştırın: bash setup.sh"
+    echo "   Once installation is done, re-run this script: bash setup.sh"
     exit 1
 fi
 
 if ! brew list portaudio &>/dev/null 2>&1; then
-    echo "📦 PortAudio kuruluyor..."
+    echo "📦 Installing PortAudio..."
     brew install portaudio
 else
-    echo "✅ PortAudio zaten kurulu"
+    echo "✅ PortAudio already installed"
 fi
 
-# PyAudio'nun portaudio header'larını bulabilmesi için
+# Make sure PyAudio can find portaudio headers
 PORTAUDIO_PREFIX=$(brew --prefix portaudio 2>/dev/null || echo "")
 if [ -n "$PORTAUDIO_PREFIX" ]; then
     export CFLAGS="-I$PORTAUDIO_PREFIX/include ${CFLAGS:-}"
     export LDFLAGS="-L$PORTAUDIO_PREFIX/lib ${LDFLAGS:-}"
 fi
 
-# Grift fontlarını kur
+# Install Grift fonts
 FONT_DIR="$(dirname "$0")/Fonts"
 USER_FONTS="$HOME/Library/Fonts"
 if [ -d "$FONT_DIR" ]; then
-    echo "🔤 Grift fontları kuruluyor..."
+    echo "🔤 Installing Grift fonts..."
     cp "$FONT_DIR"/*.ttf "$USER_FONTS/"
-    echo "✅ Fontlar kuruldu"
+    echo "✅ Fonts installed"
 fi
 
 # Virtual environment
 if [ ! -d "venv" ]; then
-    echo "📦 Virtual environment oluşturuluyor..."
+    echo "📦 Creating virtual environment..."
     $PYTHON -m venv venv
 fi
 
 source venv/bin/activate
 
-# API key dosyası yoksa örnek dosyadan oluştur
+# Create API key file from example if missing
 if [ ! -f "config/api_keys.json" ]; then
     cp config/api_keys.example.json config/api_keys.json
-    echo "📝 config/api_keys.json oluşturuldu — Gemini API anahtarını buraya gir"
+    echo "📝 config/api_keys.json created — enter your Gemini API key there"
 fi
 
-echo "📦 Paketler yükleniyor..."
+echo "📦 Installing packages..."
 pip install --upgrade pip -q
 pip install -r requirements.txt -q
 
 echo ""
 echo "╔══════════════════════════════════════╗"
-echo "║         Kurulum Tamamlandı!          ║"
+echo "║          Setup Complete!             ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
-echo "🚀 JARVIS'i başlatmak için:"
+echo "🚀 To launch JARVIS:"
 echo "   source venv/bin/activate"
 echo "   python main.py"
 echo ""
-echo "🎙️  Kullanım:"
-echo "   • 'Jarvis' diyerek sesli komut verin"
-echo "   • Yazı kutusuna yazıp Enter'a basın"
-echo "   • F4 veya ⌘M ile mikrofonu susturun"
+echo "🎙️  Usage:"
+echo "   • Say 'Jarvis' to give voice commands"
+echo "   • Type in the text box and press Enter"
+echo "   • Press F4 or ⌘M to mute the microphone"
 echo ""
 
-# İstenirse hemen başlat
-read -p "Şimdi başlatılsın mı? (e/h): " choice
-if [[ "$choice" == "e" || "$choice" == "E" ]]; then
+# Optional immediate start
+read -p "Start now? (y/N): " choice
+if [[ "$choice" == "y" || "$choice" == "Y" ]]; then
     python main.py
 fi

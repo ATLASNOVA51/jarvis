@@ -3,6 +3,9 @@ Developed by ALIREZA AMIRI
 Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
+
+# Created by alireza amiri @aliqw57_
+
 from __future__ import annotations
 import json, re, unicodedata, urllib.parse, webbrowser
 from pathlib import Path
@@ -18,7 +21,7 @@ def _normalize_phone(phone_number: str) -> str:
     elif len(digits) == 10:
         digits = "90" + digits
     if len(digits) < 8 or len(digits) > 15:
-        raise ValueError("Telefon numarası uluslararası formatta olmalı. Örn: +905551112233")
+        raise ValueError("Phone number must be in international format. E.g.: +905551112233")
     return digits
 
 def _normalize_lookup(text: str) -> str:
@@ -89,7 +92,7 @@ def _find_contact(recipient_name: str) -> dict | None:
 
 def save_whatsapp_contact(display_name: str, phone_number: str, aliases: str = "") -> str:
     if not display_name or not display_name.strip():
-        return "Kişi adı boş olamaz."
+        return "Contact name cannot be empty."
     try:
         normalized_phone = _normalize_phone(phone_number)
     except ValueError as exc:
@@ -98,16 +101,16 @@ def save_whatsapp_contact(display_name: str, phone_number: str, aliases: str = "
     key = _contact_key(display_name)
     update_memory({"whatsapp_contacts": {key: {"value": f"+{normalized_phone}", "display_name": display_name.strip(), "aliases": alias_list}}})
     if alias_list:
-        return f"{display_name.strip()} WhatsApp kişilerine kaydedildi. Takma adlar: {', '.join(alias_list)}"
-    return f"{display_name.strip()} WhatsApp kişilerine kaydedildi."
+        return f"{display_name.strip()} saved to WhatsApp contacts. Aliases: {', '.join(alias_list)}"
+    return f"{display_name.strip()} saved to WhatsApp contacts."
 
 def import_phone_book_from_vcf(vcf_path: str) -> str:
     source = Path(vcf_path).expanduser()
-    if not source.exists(): return f"Rehber dosyası bulunamadı: {source}"
+    if not source.exists(): return f"Phone book file not found: {source}"
     try:
         text = source.read_text(encoding="utf-8", errors="ignore")
     except Exception as exc:
-        return f"Rehber dosyası okunamadı: {exc}"
+        return f"Phone book file could not be read: {exc}"
     entries, current_lines, imported, skipped = {}, [], 0, 0
     def _flush(lines):
         nonlocal imported, skipped
@@ -138,10 +141,10 @@ def import_phone_book_from_vcf(vcf_path: str) -> str:
         elif l.upper() == "END:VCARD": _flush(current_lines); current_lines = []
         else: current_lines.append(l)
     pb = _load_phone_book(); pb.update(entries); _save_phone_book(pb)
-    return f"{imported} rehber kişisi içe aktarıldı, {skipped} kayıt atlandı."
+    return f"{imported} phone book contacts imported, {skipped} entries skipped."
 
 def send_whatsapp_message(message: str, phone_number: str = "", recipient_name: str = "", send_now: bool = False, app_target: str = "auto") -> str:
-    if not message or not message.strip(): return "Mesaj boş olamaz."
+    if not message or not message.strip(): return "Message cannot be empty."
     normalized_phone = ""
     if phone_number and phone_number.strip():
         try: normalized_phone = _normalize_phone(phone_number)
@@ -158,11 +161,11 @@ def send_whatsapp_message(message: str, phone_number: str = "", recipient_name: 
         al = contact.get("aliases", []) if isinstance(contact, dict) else []
         save_whatsapp_contact(resolved_name, normalized_phone, aliases=", ".join(str(a) for a in al) if al else "")
     if not normalized_phone:
-        if resolved_name: return f"'{resolved_name}' için kayıtlı bir telefon numarası bulamadım. İstersen önce kişiyi numarasıyla kaydet."
-        return "WhatsApp mesajı için kişi adı veya telefon numarası gerekli."
+        if resolved_name: return f"Could not find a saved phone number for '{resolved_name}'. Save the contact with their number first."
+        return "Contact name or phone number required for WhatsApp message."
     url = f"https://web.whatsapp.com/send?phone={normalized_phone}&text={urllib.parse.quote(message.strip())}"
     try: webbrowser.open(url)
-    except Exception as exc: return f"WhatsApp Web açılamadı: {exc}"
+    except Exception as exc: return f"Could not open WhatsApp Web: {exc}"
     label = resolved_name or f"+{normalized_phone}"
-    note = " (rehberden bulundu)" if contact_source == "phone_book" else ""
-    return f"WhatsApp Web üzerinden {label}{note} için taslak mesaj açıldı. Göndermek için Enter'a bas."
+    note = " (found in phone book)" if contact_source == "phone_book" else ""
+    return f"Draft message opened on WhatsApp Web for {label}{note}. Press Enter to send."

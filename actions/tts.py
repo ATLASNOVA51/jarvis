@@ -4,6 +4,8 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 import threading
 
 try:
@@ -15,16 +17,16 @@ except ImportError:
 
 def speak_text(text: str, on_done=None, blocking: bool = False):
     """
-    Metni sesli olarak okur.
-    on_done: okuma bitince çağrılacak fonksiyon (opsiyonel)
-    blocking: True ise bitene kadar bekler
+    Reads the text aloud.
+    on_done: function to call when reading finishes (optional)
+    blocking: If True, waits until done
     """
     if not text or not text.strip():
         if on_done:
             on_done()
         return
 
-    # Çok uzun metinleri kısalt (TTS için)
+    # Truncate very long text (for TTS)
     max_len = 500
     if len(text) > max_len:
         text = text[:max_len] + "..."
@@ -47,7 +49,7 @@ def speak_text(text: str, on_done=None, blocking: bool = False):
 
 
 def get_available_voices() -> list[str]:
-    """Windows'taki mevcut sesleri listeler."""
+    """Lists available voices on Windows."""
     try:
         if HAS_PYTTSX3:
             engine = pyttsx3.init()

@@ -1,4 +1,4 @@
-# JARVIS Windows — Gerekli paketler
+# JARVIS Windows — Required packages
 google-genai
 SpeechRecognition
 pyaudio

@@ -1,6 +1,6 @@
 # J.A.R.V.I.S — AI Voice Assistant for Windows
 
-> Developed by [ALIREZA AMIRI](https://atlasnova.fr)
+> Developed by [ALIREZA AMIRI](https://www.instagram.com/aliqw57_/)
 
 J.A.R.V.I.S is a real-time voice AI assistant for Windows, powered by Google **Gemini 2.5 Flash**. It processes voice input, understands context, and executes system actions — all through natural conversation.
 
@@ -54,6 +54,12 @@ Or launch the app — a setup window will appear on first run.
 
 ```bash
 python main.py
+```
+
+Or if `python` is not found, try:
+
+```bash
+py main.py
 ```
 
 ## Usage
@@ -121,6 +127,6 @@ Access the settings panel from the **SYSTEM SETTINGS** button in the top-left co
 
 ## Credits
 
-- **Developer:** [ALIREZA AMIRI](https://atlasnova.fr)
+- **Developer:** [ALIREZA AMIRI](https://www.instagram.com/aliqw57_/)
 - **Powered by:** Google Gemini 2.5 Flash
 - **License:** MIT

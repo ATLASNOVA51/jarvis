@@ -4,10 +4,12 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 import subprocess
 
 
-# Tehlikeli komutları engelle
+# Block dangerous commands
 BLOCKED = [
     "format c:",
     "format d:",
@@ -23,20 +25,20 @@ BLOCKED = [
 
 def shell_run(command: str, timeout: int = 30) -> str:
     if not command:
-        return "Komut belirtilmedi."
+        return "No command specified."
 
     cmd_lower = command.lower()
     stripped = command.strip()
 
     if stripped.lower().startswith(("del ", "rd ", "rmdir ", "format ", "Remove-Item")):
         return (
-            "Güvenlik: Dosya veya biçimlendirme komutları doğrudan çalıştırılmıyor. "
-            "Daha güvenli ve dar kapsamlı bir komut dene."
+            "Security: File or formatting commands are not executed directly. "
+            "Try a safer, more narrowly scoped command."
         )
 
     for blocked in BLOCKED:
         if blocked.lower() in cmd_lower:
-            return f"Güvenlik: Bu komut engellendi → {blocked}"
+            return f"Security: This command is blocked → {blocked}"
 
     try:
         result = subprocess.run(
@@ -45,12 +47,12 @@ def shell_run(command: str, timeout: int = 30) -> str:
         )
         output = (result.stdout + result.stderr).strip()
         if not output:
-            return "Komut başarıyla çalıştı (çıktı yok)."
-        # Çok uzun çıktıları kırp
+            return "Command executed successfully (no output)."
+        # Truncate very long output
         if len(output) > 800:
-            output = output[:800] + "\n... (çıktı kısaltıldı)"
+            output = output[:800] + "\n... (output truncated)"
         return output
     except subprocess.TimeoutExpired:
-        return f"Komut zaman aşımına uğradı ({timeout}s)."
+        return f"Command timed out ({timeout}s)."
     except Exception as e:
-        return f"Hata: {e}"
+        return f"Error: {e}"

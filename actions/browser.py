@@ -4,6 +4,8 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 import re
 import webbrowser
 import urllib.parse
@@ -37,23 +39,23 @@ def _find_first_youtube_video(query: str) -> str | None:
 def browser_control(action: str, url: str = None, query: str = None) -> str:
     if action == "open_url":
         if not url:
-            return "URL belirtilmedi."
+            return "No URL specified."
         if not url.startswith(("http://", "https://")):
             url = "https://" + url
         _open(url)
-        return f"Açıldı: {url}"
+        return f"Opened: {url}"
 
     elif action == "search":
         if not query:
-            return "Arama sorgusu belirtilmedi."
+            return "No search query specified."
         encoded = urllib.parse.quote(query)
         search_url = f"https://www.google.com/search?q={encoded}"
         _open(search_url)
-        return f"'{query}' için arama açıldı."
+        return f"Search opened for '{query}'."
 
     elif action in ("play_youtube", "youtube_play", "play_music"):
         if not query:
-            return "YouTube için arama sorgusu belirtilmedi."
+            return "No search query specified for YouTube."
 
         try:
             video_id = _find_first_youtube_video(query)
@@ -62,18 +64,18 @@ def browser_control(action: str, url: str = None, query: str = None) -> str:
             fallback_url = f"https://www.youtube.com/results?search_query={encoded}"
             _open(fallback_url)
             return (
-                f"YouTube ilk sonucu alınamadı ({exc}). "
-                f"Arama sonuçları açıldı: {query}"
+                f"Could not get first YouTube result ({exc}). "
+                f"Search results opened: {query}"
             )
 
         if not video_id:
             encoded = urllib.parse.quote(query)
             fallback_url = f"https://www.youtube.com/results?search_query={encoded}"
             _open(fallback_url)
-            return f"YouTube'da doğrudan video bulunamadı. Arama sonuçları açıldı: {query}"
+            return f"Could not find a direct video on YouTube. Search results opened: {query}"
 
         watch_url = f"https://www.youtube.com/watch?v={video_id}&autoplay=1"
         _open(watch_url)
-        return f"YouTube'da oynatılıyor: {query}"
+        return f"Playing on YouTube: {query}"
 
-    return f"Bilinmeyen eylem: {action}"
+    return f"Unknown action: {action}"

@@ -4,12 +4,14 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 import os
 import subprocess
 import shutil
 
 
-# Kısa isimden uygulama yoluna eşleme (Windows)
+# Short name to app path mapping (Windows)
 APP_ALIASES = {
     "chrome":      "chrome",
     "google chrome": "chrome",
@@ -53,20 +55,20 @@ APP_ALIASES = {
 
 
 def open_app(app_name: str) -> str:
-    """Uygulamayı açar, başarı/hata mesajı döndürür."""
+    """Opens an app, returns success/error message."""
     if not app_name:
-        return "Uygulama adı belirtilmedi."
+        return "No application name specified."
 
     normalized = app_name.lower().strip()
     resolved = APP_ALIASES.get(normalized, app_name)
 
     try:
-        # URI scheme ise (ms-settings: gibi) os.startfile ile aç
+        # If it's a URI scheme (like ms-settings:), open with os.startfile
         if resolved.endswith(":"):
             os.startfile(resolved)
-            return f"{app_name} açıldı."
+            return f"{app_name} opened."
 
-        # PATH'te varsa doğrudan çalıştır
+         # If it's in PATH, run directly
         if shutil.which(resolved):
             subprocess.Popen(
                 [resolved],
@@ -75,18 +77,18 @@ def open_app(app_name: str) -> str:
                 creationflags=subprocess.DETACHED_PROCESS
                 | subprocess.CREATE_NEW_PROCESS_GROUP
             )
-            return f"{resolved} açıldı."
+            return f"{resolved} opened."
 
-        # Son çare: Start-Process ile dene
+        # Last resort: try Start-Process
         result = subprocess.run(
             ["powershell", "-Command", f'Start-Process "{resolved}"'],
             capture_output=True, text=True, timeout=10
         )
         if result.returncode == 0:
-            return f"{app_name} açıldı."
-        return f"'{app_name}' bulunamadı veya açılamadı."
+            return f"{app_name} opened."
+        return f"'{app_name}' not found or could not be opened."
 
     except subprocess.TimeoutExpired:
-        return f"'{app_name}' açılırken zaman aşımı."
+        return f"Timeout while opening '{app_name}'."
     except Exception as e:
-        return f"Hata: {e}"
+        return f"Error: {e}"

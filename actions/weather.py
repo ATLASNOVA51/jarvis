@@ -4,6 +4,8 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 from __future__ import annotations
 
 import os
@@ -30,17 +32,17 @@ def get_weather_summary(location: str | None = None) -> str:
 
         parts = []
         if temp_c:
-            parts.append(f"{temp_c} derece")
+            parts.append(f"{temp_c}°C")
         if weather_desc:
             parts.append(weather_desc.lower())
         if feels_like and feels_like != temp_c:
-            parts.append(f"hissedilen {feels_like} derece")
+            parts.append(f"feels like {feels_like}°C")
         if humidity:
-            parts.append(f"nem yüzde {humidity}")
+            parts.append(f"humidity {humidity}%")
 
         if not parts:
-            return "Hava durumu bilgisi şu anda alınamadı."
+            return "Weather data currently unavailable."
 
-        return f"{target} için hava durumu: " + ", ".join(parts) + "."
+        return f"Weather in {target}: " + ", ".join(parts) + "."
     except Exception:
-        return "Hava durumu bilgisi şu anda alınamadı."
+        return "Weather data currently unavailable."

@@ -4,6 +4,7 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
 
 import os, time, math, random, signal, threading
 import subprocess
@@ -63,8 +64,7 @@ CONTROL_H = 146
 VOICES = ["Charon", "Puck", "Aoede", "Kore", "Fenrir", "Leda", "Orus", "Zephyr"]
 
 # ── Font sistemi ─────────────────────────────────────────────────────────────
-# Grift fontu kullanıcının sisteminde yüklü. Basliklarda daha sert bir vurgu
-# icin ayri extra bold aile adini kullaniyoruz.
+# Grift font is installed on the user's system. We use a separate extra bold family name for sharper emphasis on headings.
 FONT_BODY_FAMILY = "Grift"
 FONT_DISPLAY_FAMILY = "Grift Extra Bold"
 
@@ -147,7 +147,7 @@ class SoundManager:
                 pass
 
     def _start_afplay(self, path: Path, volume: float):
-        """Windows: pygame ile ses çal, yoksa powershell fallback."""
+        """Windows: play sound with pygame, otherwise powershell fallback."""
         if _HAS_PYGAME:
             proc = _sp.Popen(
                 ["python", "-c",
@@ -489,9 +489,9 @@ class JarvisUI:
         self._weather_card = {
             "city": "Auch",
             "primary": "--",
-            "details": ["Hava durumu yükleniyor..."],
+            "details": ["Weather loading..."],
         }
-        self._health_card_lines = ["Sağlık özeti yükleniyor..."]
+        self._health_card_lines = ["Health summary loading..."]
         self._panel_focus = ""
         self._panel_focus_until = 0.0
         self._brief_refresh_busy = False
@@ -912,14 +912,14 @@ class JarvisUI:
         yt_handle = str(cfg.get("youtube_channel_handle", "") or "").strip()
 
         primary = [
-            "Gemini hazir" if gemini_ready else "Gemini API eksik",
-            "YouTube hazir" if yt_key_ready and yt_handle else "YouTube ayari eksik",
+            "Gemini ready" if gemini_ready else "Gemini API missing",
+            "YouTube ready" if yt_key_ready and yt_handle else "YouTube config missing",
         ]
         if yt_handle:
             handle_text = yt_handle
         else:
-            handle_text = "@handle girilmedi"
-        secondary = f"Kanal: {handle_text}"
+            handle_text = "@handle not set"
+        secondary = f"Channel: {handle_text}"
 
         self._settings_status_primary.configure(text="  ·  ".join(primary))
         self._settings_status_secondary.configure(text=secondary)
@@ -942,7 +942,7 @@ class JarvisUI:
         self._debug_text.configure(state="normal")
         self._debug_text.delete("1.0", tk.END)
         if not self._debug_entries:
-            self._debug_text.insert(tk.END, "Henüz not edilebilir hata yok.\n", "info")
+            self._debug_text.insert(tk.END, "No notable errors yet.\n", "info")
         else:
             for level, line in self._debug_entries:
                 tag = "err" if level == "ERROR" else "warn" if level == "WARN" else "info"
@@ -1141,9 +1141,9 @@ class JarvisUI:
         self.muted = not self.muted
         self._draw_mute_button()
         if self.muted:
-            self.write_log("SYS: Mikrofon kapatıldı.")
+            self.write_log("SYS: Microphone muted.")
         else:
-            self.write_log("SYS: Mikrofon açık.")
+            self.write_log("SYS: Microphone unmuted.")
         self._sync_sound_state()
 
     # ── Orb tıklama = pause ──────────────────────────────────────────────────
@@ -1158,17 +1158,17 @@ class JarvisUI:
         self._draw_pause_button()
         if self.paused:
             self.set_state("PAUSED")
-            self.write_log("SYS: JARVIS duraklatıldı.")
+            self.write_log("SYS: JARVIS paused.")
         else:
             self.set_state("THINKING")
-            self.write_log("SYS: JARVIS devam ediyor...")
+            self.write_log("SYS: JARVIS resuming...")
         self._sync_sound_state()
         if self.on_pause_toggle:
             threading.Thread(target=self.on_pause_toggle, args=(self.paused,), daemon=True).start()
 
     def _shutdown(self):
         self.sound.stop_all()
-        self.write_log("SYS: JARVIS kapatılıyor...")
+        self.write_log("SYS: JARVIS shutting down...")
         self.root.after(380, os._exit, 0)
 
     def _toggle_fullscreen(self):
@@ -1273,11 +1273,11 @@ class JarvisUI:
         if not text:
             return
         if self.paused:
-            self.write_log("SYS: JARVIS duraklatılmış durumda. Devam etmek için pause'u kapat.")
+            self.write_log("SYS: JARVIS is paused. Unpause to continue.")
             return
         self._input_var.set("")
         if text.lower() in ("sus", "dur", "stop", "sessiz", "kes"):
-            self.write_log("SYS: ⏹ Ses kesildi.")
+            self.write_log("SYS: ⏹ Audio stopped.")
             if self.on_stop_command:
                 threading.Thread(target=self.on_stop_command, daemon=True).start()
             return
@@ -1494,29 +1494,31 @@ class JarvisUI:
             return {
                 "city": "Auch",
                 "primary": "--",
-                "details": ["Hava durumu alınamadı."],
+                "details": ["Weather data unavailable."],
             }
 
         prefix, _, body = text.partition(":")
         city = "Auch"
-        if " için" in prefix:
+        if prefix.startswith("Weather in "):
+            city = prefix[len("Weather in "):].strip()
+        elif " için" in prefix:
             city = prefix.split(" için", 1)[0].strip().title()
 
         details = [part.strip(" .") for part in body.split(",") if part.strip()]
         primary = "--"
         if details:
-            primary = details[0].replace(" derece", "°C")
+            primary = details[0]
         return {
             "city": city,
             "primary": primary,
-            "details": details[1:4] or ["Anlık veri hazır."],
+            "details": details[1:4] or ["Live data ready."],
         }
 
     def _parse_health_card(self, text: str) -> list[str]:
         if not text or "alınamadı" in text.lower() or "alınamadi" in text.lower():
-            return ["Sağlık verisi alınamadı."]
+            return ["Health data unavailable."]
         lines = self._split_summary_lines(text, limit=4)
-        return lines or ["Sağlık özeti hazır değil."]
+        return lines or ["Health summary not ready."]
 
     def _kick_brief_refresh(self):
         if self._brief_refresh_busy:
@@ -1532,7 +1534,7 @@ class JarvisUI:
             self._weather_card = {
                 "city": "Auch",
                 "primary": "--",
-                "details": ["Hava durumu alınamadı."],
+                "details": ["Weather data unavailable."],
             }
         finally:
             self._brief_refresh_busy = False
@@ -2055,11 +2057,11 @@ class JarvisUI:
         self.setup_frame.place(relx=0.5, rely=0.5, anchor="center", width=setup_w, height=setup_h)
         self.setup_frame.pack_propagate(False)
 
-        title = "◈ API AYARLARI" if edit_mode else "◈ İLK KURULUM GEREKLİ"
+        title = "◈ API SETTINGS" if edit_mode else "◈ INITIAL SETUP REQUIRED"
         subtitle = (
-            "Gemini ve YouTube ayarlarinizi guncelleyin."
+            "Update your Gemini and YouTube settings."
             if edit_mode else
-            "Gemini API anahtarini girin. YouTube alanlari opsiyoneldir."
+            "Enter your Gemini API key. YouTube fields are optional."
         )
         config = load_app_config()
 
@@ -2107,13 +2109,13 @@ class JarvisUI:
         buttons = tk.Frame(self.setup_frame, bg="#00080d")
         buttons.pack(pady=14)
 
-        tk.Button(buttons, text="▸ KAYDET",
+        tk.Button(buttons, text="▸ SAVE",
                   command=self._save_api_key, bg=C_BG, fg=C_PRI,
                   activebackground="#003344", font=font_body_bold(13),
                   borderwidth=0, padx=24, pady=10).pack(side="left", padx=8)
 
         if edit_mode:
-            tk.Button(buttons, text="KAPAT",
+            tk.Button(buttons, text="CLOSE",
                       command=self._close_setup_ui, bg="#08111a", fg=C_DIM,
                       activebackground="#10202b", font=font_body_bold(13),
                       borderwidth=0, padx=24, pady=10).pack(side="left", padx=8)
@@ -2137,7 +2139,7 @@ class JarvisUI:
         self._api_key_ready = True
         self._refresh_settings_status()
         if was_ready:
-            self.write_log("SYS: API ayarlari guncellendi.")
+            self.write_log("SYS: API settings updated.")
         else:
             self.set_state("LISTENING")
-            self.write_log("SYS: JARVIS hazır. Dinliyorum...")
+            self.write_log("SYS: JARVIS ready. Listening...")

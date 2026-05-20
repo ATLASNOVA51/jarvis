@@ -3,14 +3,17 @@ Developed by ALIREZA AMIRI
 Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
+
+# Created by alireza amiri @aliqw57_
+
 from __future__ import annotations
 import datetime as dt, json, re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REMINDERS_FILE = BASE_DIR / "memory" / "reminders.json"
-TR_WEEKDAYS = ["Pazartesi", "Sali", "Carsamba", "Persembe", "Cuma", "Cumartesi", "Pazar"]
-TR_MONTHS = ["", "Ocak", "Subat", "Mart", "Nisan", "Mayis", "Haziran", "Temmuz", "Agustos", "Eylul", "Ekim", "Kasim", "Aralik"]
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
 def _load_reminders() -> list[dict]:
@@ -33,18 +36,18 @@ def _day_label(when: dt.datetime, now: dt.datetime) -> str:
     today = now.date()
     target = when.date()
     if target == today:
-        return "bugun"
+        return "today"
     if target == today + dt.timedelta(days=1):
-        return "yarin"
-    return f"{when.day} {TR_MONTHS[when.month]} {TR_WEEKDAYS[when.weekday()]}"
+        return "tomorrow"
+    return f"{when.day} {MONTHS[when.month]} {WEEKDAYS[when.weekday()]}"
 
 
 def _format_due(item: dict, now: dt.datetime) -> str:
     if item.get("due_ts", 0) <= 0:
-        return "zaman atanmamis"
+        return "no time assigned"
     due = dt.datetime.fromtimestamp(item["due_ts"])
     if item.get("all_day"):
-        return f"{_day_label(due, now)} tum gun"
+        return f"{_day_label(due, now)} all day"
     return f"{_day_label(due, now)} {due.strftime('%H:%M')}"
 
 
@@ -53,7 +56,7 @@ def _format_reminder_line(item: dict, now: dt.datetime) -> str:
     if item.get("list_name"):
         parts.append(f"[{item['list_name']}]")
     if item.get("priority") == 1:
-        parts.append("(yuksek oncelik)")
+        parts.append("(high priority)")
     return " ".join(parts)
 
 
@@ -99,7 +102,7 @@ def _normalize_due_iso(due_iso: str) -> tuple[str, bool]:
             return parsed.isoformat(timespec="minutes"), False
         except ValueError:
             continue
-    raise ValueError("Animsatici tarihi gecersiz. 'YYYY-MM-DD' veya 'YYYY-MM-DDTHH:MM' kullan.")
+    raise ValueError("Invalid reminder date. Use 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM'.")
 
 
 def get_reminders(query: str = "upcoming", limit: int = 8, list_name: str = "") -> str:
@@ -114,7 +117,7 @@ def get_reminders(query: str = "upcoming", limit: int = 8, list_name: str = "") 
         ln = list_name.strip().lower()
         all_reminders = [r for r in all_reminders if r.get("list_name", "").lower() == ln]
 
-    # Tamamlanmamışları al
+    # Get incomplete items
     open_reminders = [r for r in all_reminders if not r.get("completed", False)]
 
     if mode == "today":
@@ -127,8 +130,8 @@ def get_reminders(query: str = "upcoming", limit: int = 8, list_name: str = "") 
         upcoming = [r for r in open_reminders if r.get("due_ts", 0) >= now_ts]
         upcoming.sort(key=lambda x: x.get("due_ts", 0))
         if upcoming:
-            return f"Siradaki animsatici: {_format_reminder_line(upcoming[0], now)}."
-        return "Siradaki animsaticiyi bulamadim."
+            return f"Next reminder: {_format_reminder_line(upcoming[0], now)}."
+        return "Could not find next reminder."
     elif mode == "all":
         filtered = open_reminders
     else:  # upcoming
@@ -137,15 +140,15 @@ def get_reminders(query: str = "upcoming", limit: int = 8, list_name: str = "") 
     filtered.sort(key=lambda x: (x.get("due_ts", 0) <= 0, x.get("due_ts", 0), x.get("title", "").lower()))
 
     if not filtered:
-        messages = {"today": "Bugun icin animsatici gorunmuyor.", "overdue": "Geciken animsatici gorunmuyor.",
-                    "all": "Kayitli acik animsatici gorunmuyor."}
-        return messages.get(mode, "Yaklasan animsatici gorunmuyor.")
+        messages = {"today": "No reminders for today.", "overdue": "No overdue reminders.",
+                    "all": "No open reminders."}
+        return messages.get(mode, "No upcoming reminders.")
 
     selected = filtered[:limit]
-    headers = {"today": f"Bugun icin {len(selected)} animsatici buldum:",
-               "overdue": f"Gecikmis {len(selected)} animsatici buldum:",
-               "all": f"Acik {len(selected)} animsatici buldum:"}
-    header = headers.get(mode, f"Yaklasan {len(selected)} animsatici buldum:")
+    headers = {"today": f"Found {len(selected)} reminder for today:",
+               "overdue": f"Found {len(selected)} overdue reminder:",
+               "all": f"Found {len(selected)} open reminder:"}
+    header = headers.get(mode, f"Found {len(selected)} upcoming reminder:")
     lines = [header]
     for item in selected:
         lines.append(f"- {_format_reminder_line(item, now)}")
@@ -155,7 +158,7 @@ def get_reminders(query: str = "upcoming", limit: int = 8, list_name: str = "") 
 def add_reminder(title: str, due_iso: str = "", notes: str = "", list_name: str = "",
                  priority: str = "", all_day: bool = False) -> str:
     if not title or not title.strip():
-        return "Animsatici basligi bos olamaz."
+        return "Reminder title cannot be empty."
     normalized_due = ""
     normalized_all_day = bool(all_day)
     due_ts = 0
@@ -189,4 +192,4 @@ def add_reminder(title: str, due_iso: str = "", notes: str = "", list_name: str 
     now = dt.datetime.now()
     when = _format_due(reminder, now)
     list_suffix = f" [{reminder['list_name']}]" if reminder["list_name"] else ""
-    return f"Animsatici eklendi: {when} - {reminder['title']}{list_suffix}"
+    return f"Reminder added: {when} - {reminder['title']}{list_suffix}"

@@ -4,6 +4,8 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 from __future__ import annotations
 
 import io
@@ -32,56 +34,56 @@ VISION_MAX_INLINE_BYTES = 5_500_000
 
 def _screen_permission_message() -> str:
     return (
-        "Ekran goruntüsu alinamadi. "
-        "Uygulamanin ekran erisim izni olup olmadigini kontrol edin."
+        "Could not take a screenshot. "
+        "Check if the app has screen recording permission."
     )
 
 
 def _capture_active_window() -> tuple[bool, str, Path | None]:
-    """Windows'ta aktif pencerenin ekran görüntüsünü alır."""
+    """Capture screenshot of the active window on Windows."""
     try:
         import ctypes
         from ctypes import wintypes
 
         user32 = ctypes.windll.user32
 
-        # Aktif pencere handle'ı
+        # Active window handle
         hwnd = user32.GetForegroundWindow()
         if not hwnd:
-            # Aktif pencere bulunamazsa tüm ekranı yakala
+            # Fallback to full screen if no active window
             screenshot = ImageGrab.grab()
         else:
-            # Pencere boyutlarını al
+            # Get window dimensions
             rect = wintypes.RECT()
             user32.GetWindowRect(hwnd, ctypes.byref(rect))
             bbox = (rect.left, rect.top, rect.right, rect.bottom)
-            # Negatif koordinatları düzelt
+            # Clamp negative coordinates
             bbox = (max(0, bbox[0]), max(0, bbox[1]), bbox[2], bbox[3])
             screenshot = ImageGrab.grab(bbox=bbox)
 
-        # Geçici dosyaya kaydet
+        # Save to temp file
         tmp = tempfile.NamedTemporaryFile(prefix="jarvis-screen-", suffix=".png", delete=False)
         screenshot.save(tmp.name, format="PNG")
         tmp.close()
 
-        # Pencere başlığını al
+        # Get window title
         title_len = user32.GetWindowTextLengthW(hwnd)
         title_buf = ctypes.create_unicode_buffer(title_len + 1)
         user32.GetWindowTextW(hwnd, title_buf, title_len + 1)
-        window_title = title_buf.value or "Bilinmeyen Pencere"
+        window_title = title_buf.value or "Unknown Window"
 
         return True, window_title, Path(tmp.name)
 
     except Exception as exc:
-        # Fallback: tüm ekranı yakala
+        # Fallback: capture full screen
         try:
             screenshot = ImageGrab.grab()
             tmp = tempfile.NamedTemporaryFile(prefix="jarvis-screen-", suffix=".png", delete=False)
             screenshot.save(tmp.name, format="PNG")
             tmp.close()
-            return True, "Tüm Ekran", Path(tmp.name)
+            return True, "Full Screen", Path(tmp.name)
         except Exception as fallback_exc:
-            return False, f"Ekran yakalama basarisiz: {fallback_exc}", None
+            return False, f"Screen capture failed: {fallback_exc}", None
 
 
 def _image_looks_blank(image_path: Path) -> bool:
@@ -130,20 +132,20 @@ def _build_image_part(image_path: Path) -> types.Part:
 
 
 def _vision_prompt(query: str, window_title: str) -> str:
-    label = window_title or "aktif pencere"
-    user_query = (query or "Ekranda ne var?").strip()
+    label = window_title or "active window"
+    user_query = (query or "What's on the screen?").strip()
     return (
-        "Sen Windows uzerinde JARVIS icin ekran analizi yapan bir goruntu yorumlayicisisin.\n"
-        "Asagidaki ekran goruntusu aktif pencereye ait.\n"
-        f"Pencere baglami: {label}\n\n"
-        "Gorevlerin:\n"
-        "1. Pencerenin genel amacini 1-2 cumlede acikla.\n"
-        "2. Gorunen onemli metinleri, hata mesajlarini, butonlari, basliklari ve durum etiketlerini oku.\n"
-        "3. Kullanici sorusunu bu goruntuye gore dogrudan cevapla.\n"
-        "4. Eger bir hata, uyari veya dikkat edilmesi gereken bir sey varsa bunu ayri ve net belirt.\n"
-        "5. Uydurma yapma. Emin olmadigin kisimlarda bunu soyle.\n\n"
-        f"Kullanici sorusu: {user_query}\n\n"
-        "Yaniti Turkce ver. Gereksiz uzun olma, ama okunabilir detay ver."
+        "You are an image interpreter performing screen analysis for JARVIS on Windows.\n"
+        "The screenshot below is from the active window.\n"
+        f"Window context: {label}\n\n"
+        "Your tasks:\n"
+        "1. Describe the general purpose of the window in 1-2 sentences.\n"
+        "2. Read any visible text, error messages, buttons, titles, and status labels.\n"
+        "3. Answer the user's question based on this image directly.\n"
+        "4. If there is an error, warning, or something notable, state it clearly and separately.\n"
+        "5. Do not make things up. Say so if you are unsure about something.\n\n"
+        f"User question: {user_query}\n\n"
+        "Provide the answer in the user's language. Be concise but give readable details."
     )
 
 
@@ -205,16 +207,16 @@ def _is_quota_vision_error(exc: Exception) -> bool:
 
 def _friendly_vision_error(exc: Exception) -> str:
     if _is_quota_vision_error(exc):
-        return "Gemini vision istegi kota veya hiz limitine takildi. Biraz bekleyip tekrar dene ya da API planini kontrol et."
+        return "Gemini vision request hit a quota or rate limit. Wait a bit and try again, or check your API plan."
     if _is_transient_vision_error(exc):
-        return "Gemini vision servisi su anda yogun veya gecici olarak ulasilamiyor. Biraz sonra tekrar dene."
-    return f"Gemini vision istegi basarisiz oldu: {exc}"
+        return "Gemini vision service is currently busy or temporarily unavailable. Try again later."
+    return f"Gemini vision request failed: {exc}"
 
 
 def _analyze_with_gemini(query: str, image_path: Path, window_title: str) -> str:
     api_key = str(get_app_config_value("gemini_api_key", "") or "").strip()
     if not api_key:
-        return "Gemini API anahtari eksik oldugu icin ekran analizi yapilamadi."
+        return "Cannot perform screen analysis because the Gemini API key is missing."
 
     prompt = _vision_prompt(query, window_title)
     client = genai.Client(api_key=api_key)
@@ -238,7 +240,7 @@ def _analyze_with_gemini(query: str, image_path: Path, window_title: str) -> str
                 merged = _extract_response_text(response)
                 if merged:
                     return merged
-                raise RuntimeError("Gemini gecerli bir ekran analizi metni dondurmedi.")
+                raise RuntimeError("Gemini did not return a valid screen analysis text.")
             except Exception as exc:
                 last_error = exc
                 if attempt < len(retry_delays) and _is_transient_vision_error(exc):
@@ -255,29 +257,29 @@ def _analyze_with_gemini(query: str, image_path: Path, window_title: str) -> str
 def analyze_screen(query: str, target: str = "active_window") -> str:
     target = (target or "active_window").strip().lower()
     if target != "active_window":
-        return "Screen Vision v1 yalnizca aktif pencere analizini destekliyor."
+        return "Screen Vision v1 only supports active window analysis."
 
     ok, window_title, image_path = _capture_active_window()
     if not ok:
-        return f"Ekran goruntusu alinamadi: {window_title}"
+        return f"Could not capture screenshot: {window_title}"
 
     assert image_path is not None
 
     try:
         if not image_path.exists():
-            return "Ekran goruntusu dosyasi bulunamadi. Tekrar dene."
+            return "Screenshot file not found. Try again."
         if image_path.stat().st_size <= 0:
-            return "Ekran goruntusu bos geldi."
+            return "Screenshot came back empty."
         if _image_looks_blank(image_path):
-            return "Ekran goruntusu siyah veya bos gorunuyor."
+            return "Screenshot appears black or empty."
 
         try:
             analysis = _analyze_with_gemini(query, image_path, window_title)
         except Exception as exc:
-            return f"Ekran goruntusu alindi ama analiz tamamlanamadi: {exc}"
+            return f"Screenshot taken but analysis could not be completed: {exc}"
 
         if window_title:
-            return f"[Aktif pencere: {window_title}]\n{analysis}"
+            return f"[Active window: {window_title}]\n{analysis}"
         return analysis
     finally:
         try:

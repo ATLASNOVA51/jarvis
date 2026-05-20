@@ -4,6 +4,8 @@ Website: https://atlasnova.fr
 Project: J.A.R.V.I.S
 """
 
+# Created by alireza amiri @aliqw57_
+
 import subprocess
 import datetime
 import socket
@@ -34,17 +36,17 @@ def sys_info(query: str) -> str:
 
     if query in ("time", "saat", "zaman", "all"):
         now = datetime.datetime.now()
-        results.append(f"Saat: {now.strftime('%H:%M:%S')}")
+        results.append(f"Time: {now.strftime('%H:%M:%S')}")
 
     if query in ("date", "tarih", "all"):
         now = datetime.datetime.now()
-        results.append(f"Tarih: {now.strftime('%d %B %Y, %A')}")
+        results.append(f"Date: {now.strftime('%d %B %Y, %A')}")
 
     if query in ("network", "ağ", "wifi", "all"):
         results.append(_network())
 
     if not results:
-        results.append(f"Bilinmeyen sorgu: {query}. battery/cpu/ram/disk/time/date/network/all kullanın.")
+        results.append(f"Unknown query: {query}. Use battery/cpu/ram/disk/time/date/network/all.")
 
     return "\n".join(r for r in results if r)
 
@@ -53,8 +55,8 @@ def _battery() -> str:
     if HAS_PSUTIL:
         bat = psutil.sensors_battery()
         if bat:
-            status = "Şarj oluyor" if bat.power_plugged else "Pilde"
-            return f"Pil: %{bat.percent:.0f} — {status}"
+            status = "Charging" if bat.power_plugged else "On Battery"
+            return f"Battery: {bat.percent:.0f}% — {status}"
     # Windows WMIC fallback
     try:
         out = subprocess.check_output(
@@ -63,10 +65,10 @@ def _battery() -> str:
             text=True, timeout=5
         ).strip()
         if out:
-            return f"Pil: %{out}"
+            return f"Battery: {out}%"
     except Exception:
         pass
-    return "Pil bilgisi alınamadı (masaüstü bilgisayar olabilir)."
+    return "Battery info unavailable (may be a desktop computer)."
 
 
 def _cpu() -> str:
@@ -75,8 +77,8 @@ def _cpu() -> str:
         count = psutil.cpu_count(logical=True)
         freq = psutil.cpu_freq()
         freq_str = f", {freq.current:.0f} MHz" if freq else ""
-        return f"CPU: %{usage:.1f} kullanım — {count} çekirdek{freq_str}"
-    return "CPU bilgisi alınamadı."
+        return f"CPU: {usage:.1f}% usage — {count} cores{freq_str}"
+    return "CPU info unavailable."
 
 
 def _ram() -> str:
@@ -85,8 +87,8 @@ def _ram() -> str:
         total = vm.total / (1024**3)
         used = vm.used / (1024**3)
         pct = vm.percent
-        return f"RAM: {used:.1f}GB / {total:.1f}GB kullanımda (%{pct:.0f})"
-    return "RAM bilgisi alınamadı."
+        return f"RAM: {used:.1f}GB / {total:.1f}GB used ({pct:.0f}%)"
+    return "RAM info unavailable."
 
 
 def _disk() -> str:
@@ -95,8 +97,8 @@ def _disk() -> str:
         total = du.total / (1024**3)
         used = du.used / (1024**3)
         free = du.free / (1024**3)
-        return f"Disk (C:): {used:.1f}GB kullanıldı, {free:.1f}GB boş (toplam {total:.1f}GB)"
-    return "Disk bilgisi alınamadı."
+        return f"Disk (C:): {used:.1f}GB used, {free:.1f}GB free (total {total:.1f}GB)"
+    return "Disk info unavailable."
 
 
 def _network() -> str:
@@ -110,7 +112,7 @@ def _network() -> str:
             if "SSID" in line and "BSSID" not in line:
                 ssid = line.split(":", 1)[-1].strip()
                 if ssid:
-                    return f"WiFi: {ssid} bağlı"
+                    return f"WiFi: connected to {ssid}"
     except Exception:
         pass
     # IP fallback
@@ -118,7 +120,7 @@ def _network() -> str:
         hostname = socket.gethostname()
         ip = socket.gethostbyname(hostname)
         if ip and ip != "127.0.0.1":
-            return f"Ağ: IP {ip}"
+            return f"Network: IP {ip}"
     except Exception:
         pass
-    return "Ağ bağlantısı bulunamadı."
+    return "No network connection found."
